@@ -92,12 +92,105 @@ function seeds(){const data=[['customer',{name:'ဒေါ်အေး',group:'Re
 async function load(){try{rows=$('demo').checked?JSON.parse(localStorage.getItem('kaungmon.demo')||'null')||seeds():await rpc('listEntries',session);draw()}catch(e){$('view').textContent='';$('msg').textContent=e.message}}
 const img=(url,cls)=>url?'<img alt="" class="'+cls+'" src="'+esc(url)+'">':'',btn=(t,a)=>'<button type="button" onclick="'+a+'">'+esc(t)+'</button>',add=t=>btn('+ '+labels[t],"openForm('"+t+"')"),table=(heads,body)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>',card=(k,v)=>'<article><small>'+esc(k)+'</small><div class="number">'+v+'</div></article>';
 function actions(r){return btn('ပြင်ရန်',"editId('"+r.id+"')")+' '+btn('ဖျက်ရန်',"removeId('"+r.id+"')")}
+function entryDetail(r){
+ const d=r.data||{},t=r.type;
+ if(t==='raw')return (d.bags||0)+' အိတ် × '+(d.size||0)+' ပိဿာ (ပဲ '+fmt(d.peanuts||0)+', ဂိတ် '+fmt(d.gate||0)+', ပို့ခ '+fmt(d.local||0)+')';
+ if(t==='pack'){let a=[];if(+d.e1)a.push('၁ပိဿာခွံ '+d.e1);if(+d.eh)a.push('၅၀သားခွံ '+d.eh);if(+d.cap)a.push('အဖုံး/စတစ်ကာ '+d.cap);return a.join(', ');}
+ if(t==='mill')return 'ပဲဆံ '+fmt(d.input||0)+' → ဆီ '+fmt(d.oil||0)+', ပဲဖတ် '+fmt(d.cake||0)+', အနယ် '+fmt(d.sed||0);
+ if(t==='recover')return 'အနယ်ပြန်စစ် '+fmt(d.qty||0)+' ပိဿာ';
+ if(t==='fill')return '၁ပိဿာဘူး '+(d.b1||0)+', ၅၀သားဘူး '+(d.bh||0);
+ if(t==='over')return 'မီတာခ '+fmt(d.power||0)+', အခွန် '+fmt(d.tax||0)+', အခြား '+fmt(d.other||0);
+ if(t==='customer')return (d.name||'')+' ('+(d.group==='Wholesale'?'လက်ကား':'လက်လီ')+') '+(d.phone||'');
+ if(t==='prices')return 'လက်လီ '+fmt(d.retail||0)+', ပုံး '+fmt(d.drum||0)+', ၁ပိဿာဘူး '+fmt(d.b1||0)+', ၅၀သားဘူး '+fmt(d.bh||0);
+ if(t==='sale'){const sr=s.sales.find(x=>x.id===r.id),c=s.customers[d.customer];const q=sr?sum(sr.lines,l=>l.q):0;return (c?c.name:'')+' · '+(channels[d.channel]||d.channel)+' · '+fmt(q)+' ပိဿာ ('+(d.pay||'')+')';}
+ return '';
+}
+function xmlEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function colName(n){let r='';n++;while(n>0){let m=(n-1)%26;r=String.fromCharCode(65+m)+r;n=Math.floor((n-1)/26)}return r}
+function makeSheetXml(rows2d){
+ let out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+ for(let r=0;r<rows2d.length;r++){
+  out+='<row r="'+(r+1)+'">';
+  const row=rows2d[r];
+  for(let c=0;c<row.length;c++){
+   const v=row[c],ref=colName(c)+(r+1);
+   if(v===null||v===undefined||v==='')continue;
+   if(typeof v==='number'&&Number.isFinite(v))out+='<c r="'+ref+'"'+(r===0?' s="1"':'')+'><v>'+v+'</v></c>';
+   else out+='<c r="'+ref+'" t="inlineStr"'+(r===0?' s="1"':'')+'><is><t>'+xmlEsc(v)+'</t></is></c>';
+  }
+  out+='</row>';
+ }
+ return out+'</sheetData></worksheet>';
+}
+const CRC_TBL=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[i]=c>>>0}return t})();
+function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=CRC_TBL[(c^bytes[i])&0xff]^(c>>>8);return (c^0xffffffff)>>>0}
+function zipStore(files){
+ const enc=new TextEncoder(),parts=[],cd=[];let offset=0;
+ for(const [name,content] of files){
+  const nb=enc.encode(name),db=typeof content==='string'?enc.encode(content):content,crc=crc32(db);
+  const lh=new Uint8Array(30+nb.length),lv=new DataView(lh.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+  lv.setUint32(14,crc,true);lv.setUint32(18,db.length,true);lv.setUint32(22,db.length,true);lv.setUint16(26,nb.length,true);
+  lh.set(nb,30);parts.push(lh,db);
+  const ch=new Uint8Array(46+nb.length),cv=new DataView(ch.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+  cv.setUint32(16,crc,true);cv.setUint32(20,db.length,true);cv.setUint32(24,db.length,true);cv.setUint16(28,nb.length,true);cv.setUint32(42,offset,true);
+  ch.set(nb,46);cd.push(ch);offset+=lh.length+db.length;
+ }
+ const cdLen=cd.reduce((a,b)=>a+b.length,0);
+ const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+ ev.setUint32(12,cdLen,true);ev.setUint32(16,offset,true);
+ const all=[...parts,...cd,eocd],total=all.reduce((a,b)=>a+b.length,0),out=new Uint8Array(total);
+ let p=0;for(const u of all){out.set(u,p);p+=u.length}return out;
+}
+function buildXlsxBytes(sheets){
+ const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>';
+ const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+ const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((sh,i)=>'<sheet name="'+xmlEsc(sh.name.slice(0,31))+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>';
+ const wbrels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+ const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Pyidaungsu"/></font><font><b/><sz val="11"/><name val="Pyidaungsu"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>';
+ const files=[['[Content_Types].xml',ct],['_rels/.rels',rels],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',wbrels],['xl/styles.xml',styles]];
+ sheets.forEach((sh,i)=>files.push(['xl/worksheets/sheet'+(i+1)+'.xml',makeSheetXml(sh.rows)]));
+ return zipStore(files);
+}
+function exportExcel(){
+ const sorted=rows.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.seq-a.seq);
+ const allSheet=[['ရက်စွဲ','အမျိုးအစား','အသေးစိတ်','ဝင်ငွေ (Ks)','ထွက်ငွေ (Ks)','ငွေပေးချေမှု'],...sorted.map(r=>{
+  const sr=s.sales.find(x=>x.id===r.id),er=s.expenses.find(x=>x.id===r.id);
+  const inc=sr?sum(sr.lines,l=>l.amount):0,exp=er?er.amount:0;
+  return [r.date,labels[r.type]||r.type,entryDetail(r),inc||'',exp||'',r.type==='sale'?(r.data.pay||''):''];
+ })];
+ const saleSheet=[['ရက်စွဲ','ဖောက်သည်','ဖုန်း','အရောင်းအမျိုးအစား','ငွေပေးချေမှု','ပိဿာ','ရောင်းငွေ (Ks)','ကုန်ကျစရိတ် (Ks)','အမြတ် (Ks)'],...s.sales.slice().reverse().map(r=>{
+  const c=s.customers[r.data.customer]||{};
+  const q=sum(r.lines,l=>l.q),rev=sum(r.lines,l=>l.amount),cost=sum(r.lines,l=>l.cost);
+  return [r.date,c.name||'',c.phone||'',channels[r.data.channel]||r.data.channel,r.data.pay||'',Number(q.toFixed(2)),rev,Math.round(cost),Math.round(rev-cost)];
+ })];
+ const expSheet=[['ရက်စွဲ','အမျိုးအစား','အသေးစိတ်','စုစုပေါင်းငွေ (Ks)'],...s.expenses.slice().reverse().map(r=>[r.date,labels[r.type]||r.type,entryDetail(r),r.amount])];
+ const stockSheet=[['ကုန်ပစ္စည်း','လက်ကျန်','တန်ဖိုး (Ks)','ပျမ်းမျှဈေး (Ks)'],...Object.entries(goods).map(([k,l])=>{
+  const q=s.stock[k]||0,val=s.value[k]||0;
+  return [l,Number(q.toFixed(2)),Math.round(val),q?Math.round(val/q):0];
+ })];
+ const custSheet=[['အမည်','ဖုန်း','အမျိုးအစား','ဝယ်ယူအကြိမ်','စုစုပေါင်းပိဿာ','စုစုပေါင်းဝယ်ငွေ (Ks)','အကြွေးကျန် (Ks)'],...Object.values(s.customers).map(c=>{
+  const orders=s.sales.filter(r=>r.data.customer===c.id),l=orders.flatMap(r=>r.lines);
+  return [c.name||'',c.phone||'',c.group==='Wholesale'?'လက်ကား':'လက်လီ',orders.length,Number(sum(l,x=>x.q).toFixed(2)),sum(l,x=>x.amount),sum(orders.filter(x=>x.data.pay==='Credit').flatMap(x=>x.lines),x=>x.amount)];
+ })];
+ const bytes=buildXlsxBytes([
+  {name:'စာရင်းအားလုံး',rows:allSheet},
+  {name:'အရောင်းစာရင်း',rows:saleSheet},
+  {name:'အဝယ်နှင့်ကုန်ကျစရိတ်',rows:expSheet},
+  {name:'ကုန်လက်ကျန်',rows:stockSheet},
+  {name:'ဖောက်သည်များ',rows:custSheet}
+ ]);
+ const u=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
+ a.href=u;a.download='KaungMon_Accounts_'+today()+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
 function draw(){s=replay(rows);chart?.destroy();$('nav').innerHTML=tabs.map((x,i)=>'<button class="'+(i===tab?'active':'')+'" onclick="tab='+i+';draw()">'+x+'</button>').join('');const v=$('view');if(tab===0){
  const inside=r=>r.date>=start&&r.date<=end,ss=s.sales.filter(inside),ex=s.expenses.filter(inside),lines=ss.flatMap(x=>x.lines),inc=sum(lines,x=>x.amount),gross=inc-sum(lines,x=>x.cost),groups={};
  for(const r of ss)for(const l of r.lines){const p=l.amount/l.q,k=[r.data.channel,l.k,p].join('|'),g=groups[k]??=[channels[r.data.channel]+' · '+goods[l.k],p,0,0,0];g[2]+=l.q;g[3]++;g[4]+=l.amount}
- v.innerHTML='<div class="hero">'+img(BOTTLE_URL,'bottle')+img(LOGO_URL,'mark')+'<h1>ကောင်းမွန် မြေပဲဆီသန့်</h1><p>တောင်ဒဂုံ၊ ရန်ကုန်</p><div class="row">'+['sale','raw','mill'].map(add).join('')+'</div></div><div class="row">'+['today','month','custom'].map((k,i)=>btn(['ယနေ့','ယခုလ','ရက်ရွေးရန်'][i],"setPeriod('"+k+"')")).join('')+(period==='custom'?'<input aria-label="Start" type="date" value="'+start+'" onchange="start=this.value;draw()"><input aria-label="End" type="date" value="'+end+'" onchange="end=this.value;draw()">':'')+'</div><small>'+start+' — '+end+'</small><div class="grid metrics">'+[['ဝင်ငွေ',inc],['ထွက်ငွေ',sum(ex,x=>x.amount)],['ရောင်းပြီး ကုန်အကြမ်းအမြတ်',gross],['အသားတင်အမြတ်',gross-sum(ex.filter(x=>x.type==='over'),x=>x.amount)]].map(([k,v])=>card(k,fmt(v)+' Ks')).join('')+'</div><h2>လက်ရှိ ကုန်လက်ကျန်</h2><div class="grid inventory">'+Object.entries(goods).map(([k,l])=>card(l,(k==='b1'?img(BOTTLE_URL,'mark'):'')+fmt(s.stock[k])+(k==='raw'?'<small>'+fmt(s.stock.raw/25)+' × 25 / '+fmt(s.stock.raw/30)+' × 30 အိတ်</small>':'')+(['cap','e1','eh'].includes(k)&&s.stock[k]<10?'<small>လက်ကျန်နည်းသည်</small>':''))).join('')+'</div><article><h2>လက်လီ / လက်ကား အရောင်းအနှစ်ချုပ်</h2>'+table(['အမျိုးအစား','တစ်ပိဿာဈေး','ပိဿာ','အကြိမ်','ဝင်ငွေ'],Object.values(groups).map(g=>[g[0],...g.slice(1).map(fmt)]))+'<canvas id="plot"></canvas></article>';v.querySelector('.hero').style.backgroundImage='linear-gradient(90deg,#0c2927f7,#173731ab),url('+FARM_BG_URL+')';if(window.Chart)chart=new Chart($('plot'),{type:'bar',data:{labels:Object.values(groups).map(g=>g[0]),datasets:[{label:'အရောင်း (MMK)',data:Object.values(groups).map(g=>g[4]),backgroundColor:'#146C38'}]}})}
- if(tab===1){v.innerHTML='<h1>'+tabs[1]+'</h1>'+add('sale')+' '+add('customer')+'<article><div class="row"><input id="search" placeholder="အမည် / ဖုန်း / ရက်စွဲ"><select id="ch"></select><select id="cu"></select>'+btn('CSV','csv()')+'</div><div id="ledger"></div></article>';for(const [id,dict,val] of [['ch',channels,chan],['cu',Object.fromEntries(Object.values(s.customers).map(c=>[c.id,c.name])),cust]]){$(id).add(new Option('အားလုံး',''));for(const [k,n] of Object.entries(dict))$(id).add(new Option(n,k));$(id).value=val} $('search').value=search;for(const id of ['search','ch','cu'])$(id).oninput=()=>{search=$('search').value;chan=$('ch').value;cust=$('cu').value;ledger()};ledger()}
- if(tab===2){v.innerHTML='<h1>'+tabs[2]+'</h1><div class="grid metrics">'+[['ကုန်ကြမ်းနှင့် ဘူးခွံ',['raw','pack']],['ဆီကြိတ်နှင့် ပြန်စစ်',['mill','recover']],['ဘူးသွတ်',['fill']],['လစဉ်အသုံးစရိတ်',['over']]].map(([h,a])=>'<article><h2>'+h+'</h2>'+a.map(add).join(' ')+'</article>').join('')+'</div>'+table(['ရက်စွဲ','မှတ်တမ်း','ငွေ (Ks)',''],rows.filter(r=>!['customer','sale'].includes(r.type)).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.seq-a.seq).map(r=>[r.date,labels[r.type]+(r.type==='mill'?' · KM-B'+String(s.batches.findIndex(b=>b.id===r.id)+1).padStart(2,'0'):''),fmt(s.expenses.find(e=>e.id===r.id)?.amount||0),actions(r)]));const accent=v.querySelectorAll('article')[1];accent.style.backgroundImage='linear-gradient(90deg,#faf8f2fc,#faf8f2c9),url('+FARM_BG_URL+')';accent.style.backgroundSize='cover'}
+ v.innerHTML='<div class="hero">'+img(BOTTLE_URL,'bottle')+img(LOGO_URL,'mark')+'<h1>ကောင်းမွန် မြေပဲဆီသန့်</h1><p>တောင်ဒဂုံ၊ ရန်ကုန်</p><div class="row">'+['sale','raw','mill'].map(add).join('')+' '+btn('Excel ထုတ်ရန် (.xlsx)','exportExcel()')+'</div></div><div class="row">'+['today','month','custom'].map((k,i)=>btn(['ယနေ့','ယခုလ','ရက်ရွေးရန်'][i],"setPeriod('"+k+"')")).join('')+(period==='custom'?'<input aria-label="Start" type="date" value="'+start+'" onchange="start=this.value;draw()"><input aria-label="End" type="date" value="'+end+'" onchange="end=this.value;draw()">':'')+'</div><small>'+start+' — '+end+'</small><div class="grid metrics">'+[['ဝင်ငွေ',inc],['ထွက်ငွေ',sum(ex,x=>x.amount)],['ရောင်းပြီး ကုန်အကြမ်းအမြတ်',gross],['အသားတင်အမြတ်',gross-sum(ex.filter(x=>x.type==='over'),x=>x.amount)]].map(([k,v])=>card(k,fmt(v)+' Ks')).join('')+'</div><h2>လက်ရှိ ကုန်လက်ကျန်</h2><div class="grid inventory">'+Object.entries(goods).map(([k,l])=>card(l,(k==='b1'?img(BOTTLE_URL,'mark'):'')+fmt(s.stock[k])+(k==='raw'?'<small>'+fmt(s.stock.raw/25)+' × 25 / '+fmt(s.stock.raw/30)+' × 30 အိတ်</small>':'')+(['cap','e1','eh'].includes(k)&&s.stock[k]<10?'<small>လက်ကျန်နည်းသည်</small>':''))).join('')+'</div><article><h2>လက်လီ / လက်ကား အရောင်းအနှစ်ချုပ်</h2>'+table(['အမျိုးအစား','တစ်ပိဿာဈေး','ပိဿာ','အကြိမ်','ဝင်ငွေ'],Object.values(groups).map(g=>[g[0],...g.slice(1).map(fmt)]))+'<canvas id="plot"></canvas></article><article><h2>နောက်ဆုံး စာရင်းမှတ်တမ်းများ (ပြင်ရန် / ဖျက်ရန်)</h2>'+table(['ရက်စွဲ','အမျိုးအစား','အသေးစိတ်','ငွေ (Ks)',''],rows.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.seq-a.seq).slice(0,20).map(r=>{const sr=s.sales.find(x=>x.id===r.id),er=s.expenses.find(x=>x.id===r.id);const amt=sr?'+'+fmt(sum(sr.lines,l=>l.amount)):er?'-'+fmt(er.amount):'—';return [r.date,esc(labels[r.type]||r.type),esc(entryDetail(r)),amt,actions(r)];}))+'</article>';v.querySelector('.hero').style.backgroundImage='linear-gradient(90deg,#0c2927f7,#173731ab),url('+FARM_BG_URL+')';if(window.Chart)chart=new Chart($('plot'),{type:'bar',data:{labels:Object.values(groups).map(g=>g[0]),datasets:[{label:'အရောင်း (MMK)',data:Object.values(groups).map(g=>g[4]),backgroundColor:'#146C38'}]}})}
+ if(tab===1){v.innerHTML='<h1>'+tabs[1]+'</h1>'+add('sale')+' '+add('customer')+'<article><div class="row"><input id="search" placeholder="အမည် / ဖုန်း / ရက်စွဲ"><select id="ch"></select><select id="cu"></select>'+btn('Excel (.xlsx)','exportExcel()')+' '+btn('CSV','csv()')+'</div><div id="ledger"></div></article>';for(const [id,dict,val] of [['ch',channels,chan],['cu',Object.fromEntries(Object.values(s.customers).map(c=>[c.id,c.name])),cust]]){$(id).add(new Option('အားလုံး',''));for(const [k,n] of Object.entries(dict))$(id).add(new Option(n,k));$(id).value=val} $('search').value=search;for(const id of ['search','ch','cu'])$(id).oninput=()=>{search=$('search').value;chan=$('ch').value;cust=$('cu').value;ledger()};ledger()}
+ if(tab===2){v.innerHTML='<h1>'+tabs[2]+'</h1><div class="row">'+btn('Excel ထုတ်ရန် (.xlsx)','exportExcel()')+'</div><div class="grid metrics">'+[['ကုန်ကြမ်းနှင့် ဘူးခွံ',['raw','pack']],['ဆီကြိတ်နှင့် ပြန်စစ်',['mill','recover']],['ဘူးသွတ်',['fill']],['လစဉ်အသုံးစရိတ်',['over']]].map(([h,a])=>'<article><h2>'+h+'</h2>'+a.map(add).join(' ')+'</article>').join('')+'</div>'+table(['ရက်စွဲ','မှတ်တမ်း','အသေးစိတ်','ငွေ (Ks)',''],rows.filter(r=>!['customer','sale'].includes(r.type)).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.seq-a.seq).map(r=>[r.date,labels[r.type]+(r.type==='mill'?' · KM-B'+String(s.batches.findIndex(b=>b.id===r.id)+1).padStart(2,'0'):''),esc(entryDetail(r)),fmt(s.expenses.find(e=>e.id===r.id)?.amount||0),actions(r)]));const accent=v.querySelectorAll('article')[1];accent.style.backgroundImage='linear-gradient(90deg,#faf8f2fc,#faf8f2c9),url('+FARM_BG_URL+')';accent.style.backgroundSize='cover'}
  if(tab===3)pricing();
  if(tab===4){v.innerHTML='<h1>'+tabs[4]+'</h1>'+add('customer')+table(['အမည် / ဖုန်း','အမျိုးအစား','အကြိမ်','ပိဿာ','စုစုပေါင်း','ငွေကျန်','နောက်ဆုံးဝယ်ယူရက်',''],Object.values(s.customers).map(c=>{let orders=s.sales.filter(r=>r.data.customer===c.id),l=orders.flatMap(r=>r.lines),last=orders.at(-1)?.date;return [esc(c.name)+' / '+esc(c.phone),esc(c.group),orders.length,fmt(sum(l,x=>x.q)),fmt(sum(l,x=>x.amount)),fmt(sum(orders.filter(x=>x.data.pay==='Credit').flatMap(x=>x.lines),x=>x.amount)),last?last+' ('+Math.round((Date.parse(today())-Date.parse(last))/86400000)+' ရက်)':'—',actions(rows.find(r=>r.id===c.id))]}))}
 }
