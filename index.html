@@ -86,7 +86,34 @@ html,body{overflow-x:hidden;-webkit-text-size-adjust:100%}
  #form h2{font-size:20px;margin-bottom:14px;padding-bottom:10px}
  #form>.row button{flex:1}
 }
-</style></head><body><section id="gate" hidden><div class="login-shell"><div class="login-art"><img id="scene" alt=""><button class="scene-next" id="nextScene" type="button">နောက်ပုံ ›</button></div><div class="login-inner"><img id="gateLogo" alt="ကောင်းမွန် လိုဂို"><h1>ကောင်းမွန် မြေပဲဆီသန့်</h1><p class="tag">မှန်ရမည်၊ တန်ရမည်၊ ကောင်းမွန် မြေပဲဆီ</p><form id="signin"><label for="pw">လုပ်ငန်းသုံး စကားဝှက်</label><input id="pw" type="password" autocomplete="current-password" required maxlength="1024"><button class="primary" type="submit">စာရင်းသို့ ဝင်ရန်</button><p id="authError" role="alert"></p></form></div></div></section><div id="app" hidden><header><span id="brand"></span><div><strong>ကောင်းမွန် မြေပဲဆီသန့်</strong><small>မှန်ရမည်၊ တန်ရမည်၊ ကောင်းမွန် မြေပဲဆီ</small></div><button id="signout" hidden>ထွက်ရန်</button><label><input type="checkbox" id="demo"> Demo</label></header><nav id="nav"></nav><main><div id="msg" role="status"></div><section id="view"></section></main><dialog id="modal"><form id="form"></form></dialog></div><script>
+
+#printArea{display:none}
+dialog#vModal{color:var(--ink);background:white;padding:18px;width:min(580px,calc(100vw - 16px));max-height:92dvh;border:1px solid #d7ccb5;border-radius:18px;box-shadow:0 24px 90px #101d2340}
+.voucher-card{background:#fffefb;border:1.5px solid var(--forest);border-radius:14px;padding:20px;color:#1b2420}
+.v-head{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--forest);padding-bottom:12px;margin-bottom:12px}
+.v-head img{width:56px;height:56px;object-fit:contain}
+.v-head h2{margin:0;font-size:20px;color:var(--forest);line-height:1.4}
+.v-head small{font-size:12.5px;color:#5b533b;line-height:1.5}
+.v-badge{margin-left:auto;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#e6f3ec;color:#0B4F28;white-space:nowrap}
+.v-badge.credit{background:#fdecec;color:#9a2b1d}
+.v-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:13.5px;margin-bottom:14px;background:#f7f5ef;padding:10px 12px;border-radius:10px}
+.v-meta div{white-space:normal}
+.v-meta span{color:var(--muted);font-size:12.5px}
+.voucher-card table{width:100%;border-collapse:collapse;margin:8px 0}
+.voucher-card th,.voucher-card td{padding:9px 8px;border-bottom:1px solid #e5e0d3;font-size:13.5px;white-space:normal}
+.voucher-card th{background:#f3f1e9;color:#3d4641;font-weight:700}
+.voucher-card th:last-child,.voucher-card td:last-child{text-align:right}
+.v-foot{margin-top:14px;padding-top:10px;border-top:1px dashed #c8c0ab;text-align:center;font-size:12.5px;color:#59635e}
+.v-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.v-actions button{flex:1}
+@media print{
+ @page{size:A5 portrait;margin:10mm}
+ html,body{background:white!important;margin:0!important;padding:0!important;overflow:visible!important}
+ #gate,#app,dialog{display:none!important}
+ #printArea{display:block!important;width:100%!important;margin:0 auto!important}
+ .voucher-card{border:1.5px solid #153d32!important;box-shadow:none!important;border-radius:10px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body><section id="gate" hidden><div class="login-shell"><div class="login-art"><img id="scene" alt=""><button class="scene-next" id="nextScene" type="button">နောက်ပုံ ›</button></div><div class="login-inner"><img id="gateLogo" alt="ကောင်းမွန် လိုဂို"><h1>ကောင်းမွန် မြေပဲဆီသန့်</h1><p class="tag">မှန်ရမည်၊ တန်ရမည်၊ ကောင်းမွန် မြေပဲဆီ</p><form id="signin"><label for="pw">လုပ်ငန်းသုံး စကားဝှက်</label><input id="pw" type="password" autocomplete="current-password" required maxlength="1024"><button class="primary" type="submit">စာရင်းသို့ ဝင်ရန်</button><p id="authError" role="alert"></p></form></div></div></section><div id="app" hidden><header><span id="brand"></span><div><strong>ကောင်းမွန် မြေပဲဆီသန့်</strong><small>မှန်ရမည်၊ တန်ရမည်၊ ကောင်းမွန် မြေပဲဆီ</small></div><button id="signout" hidden>ထွက်ရန်</button><label><input type="checkbox" id="demo"> Demo</label></header><nav id="nav"></nav><main><div id="msg" role="status"></div><section id="view"></section></main><dialog id="modal"><form id="form"></form></dialog><dialog id="vModal"><div id="vBody"></div><div class="v-actions"><button type="button" class="primary" id="vPrint">PDF သိမ်းရန် / Print ထုတ်ရန်</button><button type="button" onclick="document.getElementById('vModal').close()">ပိတ်ရန်</button></div></dialog></div><div id="printArea"></div><script>
 // Replay dated entries to recalculate stock, moving-average costs and ledgers after edits.
 const labels={raw:'ပဲဆံအဝယ်',pack:'ဘူးခွံအဝယ်',mill:'ဆီကြိတ်',recover:'အနယ်ပြန်စစ်',fill:'ဘူးသွတ်',over:'လစဉ်အသုံးစရိတ်',customer:'ဖောက်သည်',sale:'အရောင်း',prices:'အတည်ပြုဈေး',adjust:'အသုတ်ချုပ် / လက်ကျန်ညှိ'};
 const goods={raw:'ပဲဆံ',oil:'ဆီသန့်',cake:'ပဲဖတ်',sed:'ဆီအနယ်',e1:'၁ ပိဿာ ဘူးခွံ',eh:'၅၀ သား ဘူးခွံ',cap:'စတစ်ကာ/အဖုံး',b1:'၁ ပိဿာဘူး',bh:'၅၀ သားဘူး'};
@@ -148,7 +175,49 @@ $('signout').onclick=()=>{const token=session;lockScreen();if(live&&token)fetch(
 function seeds(){const data=[['customer',{name:'ဒေါ်အေး',group:'Retail',phone:'09••••'}],['raw',{size:30,bags:2,peanuts:360000,gate:6000,local:3000}],['mill',{input:30,season:'Dry',seasonCost:3000,milling:6000,oil:12,cake:15,sed:3,cakePrice:2000}],['pack',{e1:20,e1Cost:400,eh:20,ehCost:300,cap:40,capCost:50}],['fill',{b1:3,bh:4}],['sale',{customer:'demo0',channel:'retail',pay:'Cash',qty:.5,price:18000}]];return data.map(([type,data],i)=>({id:'demo'+i,seq:i,rev:1,date:today(),type,data}))}
 async function load(){try{rows=$('demo').checked?JSON.parse(localStorage.getItem('kaungmon.demo')||'null')||seeds():await rpc('listEntries',session);draw()}catch(e){$('view').textContent='';$('msg').textContent=e.message}}
 const img=(url,cls)=>url?'<img alt="" class="'+cls+'" src="'+esc(url)+'">':'',btn=(t,a)=>'<button type="button" onclick="'+a+'">'+esc(t)+'</button>',add=t=>btn('+ '+labels[t],"openForm('"+t+"')"),table=(heads,body,foot)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody>'+(foot?'<tfoot><tr>'+foot.map(x=>'<td>'+x+'</td>').join('')+'</tr></tfoot>':'')+'</table></div>',card=(k,v)=>'<article><small>'+esc(k)+'</small><div class="number">'+v+'</div></article>';
-function actions(r){return btn('ပြင်ရန်',"editId('"+r.id+"')")+' '+btn('ဖျက်ရန်',"removeId('"+r.id+"')")}
+function actions(r){return (r.type==='sale'?btn('ဘောင်ချာ',"openVoucher('"+r.id+"')")+' ':'')+btn('ပြင်ရန်',"editId('"+r.id+"')")+' '+btn('ဖျက်ရန်',"removeId('"+r.id+"')")}
+function openVoucher(id){
+ const r=rows.find(x=>x.id===id);if(!r||r.type!=='sale')return;
+ const sr=s.sales.find(x=>x.id===id),c=s.customers[r.data.customer]||{name:'—',phone:''},d=r.data;
+ const idx=s.sales.findIndex(x=>x.id===id)+1;
+ const vNo='KM-'+r.date.replace(/-/g,'')+'-'+String(idx).padStart(2,'0');
+ const payMap={Cash:'ငွေသား',KPay:'KPay',WavePay:'WavePay',Credit:'အကြွေး'};
+ const payLabel=payMap[d.pay]||d.pay;
+ const items=[];
+ if(d.channel==='bottle'){
+  if(+d.b1>0)items.push(['၁ ပိဿာဘူး (ဘူးအသစ်)',fmt(d.b1)+' ဘူး',fmt(d.p1)+' Ks',fmt((+d.b1)*(+d.p1))+' Ks']);
+  if(+d.bh>0)items.push(['၅၀ သားဘူး (ဘူးအသစ်)',fmt(d.bh)+' ဘူး',fmt(d.ph)+' Ks',fmt((+d.bh)*(+d.ph))+' Ks']);
+ }else if(d.channel==='drum'){
+  const q=+d.qty||0,pr=+d.price||0;
+  items.push(['၁၀ ပိဿာပုံး',fmt(q)+' ပုံး ('+fmt(q*10)+' ပိဿာ)',fmt(pr)+' Ks',fmt(q*10*pr)+' Ks']);
+ }else{
+  const nm=d.channel==='retail'?'ပဲဆီသန့် (ကိုယ့်ဘူးနဲ့ကိုယ်)':d.channel==='raw'?'ပဲဆံ':d.channel==='cake'?'ပဲဖတ်':'ဆီအနယ်';
+  const q=+d.qty||0,pr=+d.price||0;
+  items.push([nm,fmt(q)+' ပိဿာ',fmt(pr)+' Ks',fmt(q*pr)+' Ks']);
+ }
+ const total=sr?sum(sr.lines,l=>l.amount):0;
+ const cardHtml='<div class="voucher-card">'
+  +'<div class="v-head">'+img(LOGO_URL,'')+'<div><h2>ကောင်းမွန် မြေပဲဆီသန့်</h2><small>မှန်ရမည်၊ တန်ရမည်၊ ကောင်းမွန် မြေပဲဆီ · တောင်ဒဂုံ၊ ရန်ကုန်</small></div><span class="v-badge'+(d.pay==='Credit'?' credit':'')+'">'+(d.pay==='Credit'?'အကြွေးကျန်':'ငွေရှင်းပြီး')+'</span></div>'
+  +'<div class="v-meta">'
+  +'<div><span>ဘောင်ချာအမှတ်: </span><strong>'+esc(vNo)+'</strong></div>'
+  +'<div><span>ရက်စွဲ: </span><strong>'+esc(r.date)+'</strong></div>'
+  +'<div><span>ဝယ်ယူသူ: </span><strong>'+esc(c.name)+'</strong>'+(c.phone?' ('+esc(c.phone)+')':'')+'</div>'
+  +'<div><span>ငွေပေးချေမှု: </span><strong>'+esc(payLabel)+'</strong></div>'
+  +'</div>'
+  +'<table><thead><tr><th>အမျိုးအစား</th><th>အရေအတွက်</th><th>ဈေးနှုန်း</th><th>သင့်ငွေ</th></tr></thead>'
+  +'<tbody>'+items.map(it=>'<tr>'+it.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody>'
+  +'<tfoot><tr><td colspan="3">စုစုပေါင်း ကျသင့်ငွေ</td><td style="text-align:right">'+fmt(total)+' Ks</td></tr></tfoot></table>'
+  +'<div class="v-foot">ဝယ်ယူအားပေးမှုအတွက် အထူးကျေးဇူးတင်ပါသည်။</div></div>';
+ $('vBody').innerHTML=cardHtml;
+ $('printArea').innerHTML=cardHtml;
+ $('vPrint').onclick=()=>{
+  const oldTitle=document.title;
+  document.title='KaungMon_Voucher_'+vNo+'_'+String(c.name||'').replace(/\s+/g,'_');
+  window.print();
+  setTimeout(()=>{document.title=oldTitle},500);
+ };
+ $('vModal').showModal();
+}
 function entryDetail(r){
  const d=r.data||{},t=r.type;
  if(t==='raw')return (d.bags||0)+' အိတ် × '+(d.size||0)+' ပိဿာ (ပဲ '+fmt(d.peanuts||0)+', ဂိတ် '+fmt(d.gate||0)+', ပို့ခ '+fmt(d.local||0)+')';
@@ -316,15 +385,15 @@ function csv(){const data=[heads,...saleRows().map(cells)].map(r=>r.map(v=>'"'+S
 function field(k,v,options){const label=title[k]||(k.endsWith('Cost')?goods[k.slice(0,-4)]+' တစ်ခုဈေး':k);return '<label>'+esc(label)+(options?'<select name="'+k+'">'+Object.entries(options).map(([id,n])=>'<option value="'+esc(id)+'" '+(String(v)===id?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'<input name="'+k+'" '+(k==='phone'?'type="tel"':k==='name'?'required':k==='note'?'type="text"':k==='date'?'type="date" required':(k==='oilDiff'||k==='cakeDiff')?'type="number" step="any"':'type="number" min="0" step="any" required')+' value="'+esc(v??0)+'">')+'</label>'}
 const F=()=>$('form').elements;
 function openForm(t,r){kind=t;editing=r;nonce=r?.id||crypto.randomUUID();const d=r?.data||{},opts={group:{Retail:'လက်လီ',Wholesale:'လက်ကား'},size:{25:25,30:30},season:{Dry:'နွေ/ဆောင်း',Wet:'မိုးတွင်း'},channel:channels,pay:{Cash:'ငွေသား',KPay:'KPay',WavePay:'WavePay',Credit:'အကြွေး'},customer:Object.fromEntries(Object.values(s.customers).map(c=>[c.id,c.name+' · '+c.phone]))};
- $('form').innerHTML='<h2>'+labels[t]+'</h2><div class="fields">'+field('date',r?.date||today())+schema[t].split(' ').map(k=>field(k,d[k]??(['name','phone'].includes(k)?'':0),opts[k])).join('')+'</div><div id="extras"></div><p id="hint"></p><p id="err" role="alert"></p><div class="row"><button class="primary">သိမ်းရန်</button>'+btn('ပိတ်ရန်', "document.getElementById(\'modal\').close()")+'</div>';
- if(t==='sale'){const sel=F().customer,filter=document.createElement('input');filter.placeholder='အမည် / ဖုန်း ရှာရန်';sel.before(filter);filter.oninput=()=>{sel.innerHTML='';for(const [id,n] of Object.entries(opts.customer))if(n.toLowerCase().includes(filter.value.toLowerCase()))sel.add(new Option(n,id))};sel.parentElement.append(Object.assign(document.createElement('button'),{type:'button',className:'customer-add',textContent:'+ ဖောက်သည်အသစ်',onclick:()=>openForm('customer')}));F().channel.onchange=()=>saleFields({});saleFields(d)}
+ $('form').innerHTML='<h2>'+labels[t]+'</h2><div class="fields">'+field('date',r?.date||today())+schema[t].split(' ').map(k=>field(k,d[k]??(['name','phone'].includes(k)?'':0),opts[k])).join('')+'</div><div id="extras"></div><p id="hint"></p><p id="err" role="alert"></p><div class="row"><button class="primary" type="submit">သိမ်းရန်</button>'+(t==='sale'?'<button type="button" id="saveVoucher">သိမ်းပြီး ဘောင်ချာထုတ်ရန်</button>':'')+btn('ပိတ်ရန်', "document.getElementById(\'modal\').close()")+'</div>';
+ if(t==='sale'){const sel=F().customer,filter=document.createElement('input');filter.placeholder='အမည် / ဖုန်း ရှာရန်';sel.before(filter);filter.oninput=()=>{sel.innerHTML='';for(const [id,n] of Object.entries(opts.customer))if(n.toLowerCase().includes(filter.value.toLowerCase()))sel.add(new Option(n,id))};sel.parentElement.append(Object.assign(document.createElement('button'),{type:'button',className:'customer-add',textContent:'+ ဖောက်သည်အသစ်',onclick:()=>openForm('customer')}));F().channel.onchange=()=>saleFields({});saleFields(d);$('saveVoucher').onclick=()=>{openAfterSave=true;$('form').requestSubmit();}}
  if(t==='raw'||t==='mill'){if(t==='raw'){let f=F(),w=(+f.size.value||0)*(+f.bags.value||0);if((d.unitPrice==null||d.unitPrice==='')&&w>0&&+f.peanuts.value>0)f.unitPrice.value=Math.round((+f.peanuts.value/w)*100)/100;}const refresh=(ev)=>{if(t==='raw'){let f=F(),sz=+f.size.value||0,bg=+f.bags.value||0,w=sz*bg,src=ev&&ev.target?ev.target.name:'';if(['size','bags','unitPrice'].includes(src)&&+f.unitPrice.value>0&&w>0){f.peanuts.value=Math.round(w*(+f.unitPrice.value));}else if(src==='peanuts'&&w>0){f.unitPrice.value=Math.round(((+f.peanuts.value||0)/w)*100)/100;}let p=+f.peanuts.value||0,tot=p+(+f.gate.value||0)+(+f.local.value||0);$('hint').textContent=w?('စုစုပေါင်း '+fmt(w)+' ပိဿာ · ပဲဖိုး '+fmt(p)+' Ks · စုစုပေါင်းကုန်ကျ '+fmt(tot)+' Ks · ဆီရုံအရောက် တစ်ပိဿာ '+fmt(tot/w)+' Ks'):'';}else $('hint').textContent=F().season.value==='Dry'?'ရာသီစရိတ် = နေလှမ်းသန့်စင်ခ':'ရာသီစရိတ် = ပဲလှော်မီတာခ'};$('form').oninput=refresh;refresh();}else if(t==='sale'){$('form').oninput=updateSaleHint;updateSaleHint();}else $('form').oninput=null;
  if(!$('modal').open)$('modal').showModal()}
 function updateSaleHint(){let f=F(),ch=f.channel.value;if(ch==='bottle'){let b1=+f.b1?.value||0,p1=+f.p1?.value||0,bh=+f.bh?.value||0,ph=+f.ph?.value||0,bp1=+f.b1Pack?.value||0,bph=+f.bhPack?.value||0;let oilNeed=b1+bh*0.5,rev=b1*p1+bh*ph,packTot=b1*bp1+bh*bph;$('hint').textContent='ဆီသန့် '+fmt(oilNeed)+' ပိဿာ နုတ်မည် · ရောင်းငွေ '+fmt(rev)+' Ks'+(packTot?' · ဘူးအသစ်ဖိုး '+fmt(packTot)+' Ks':'');}else if(ch==='retail'){let q=+f.qty?.value||0,pr=+f.price?.value||0;$('hint').textContent='ကိုယ့်ဘူးနဲ့ကိုယ် (ဆီသန့် '+fmt(q)+' ပိဿာသာ နုတ်မည်) · ရောင်းငွေ '+fmt(q*pr)+' Ks';}else if(ch==='drum'){let q=+f.qty?.value||0,pr=+f.price?.value||0;$('hint').textContent='ဆီသန့် '+fmt(q*10)+' ပိဿာ နုတ်မည် · ရောင်းငွေ '+fmt(q*10*pr)+' Ks';}else if(ch==='raw'){let q=+f.qty?.value||0,pr=+f.price?.value||0;$('hint').textContent='ပဲဆံလက်ကျန်မှ '+fmt(q)+' ပိဿာ နုတ်မည် · ရောင်းငွေ '+fmt(q*pr)+' Ks';}else{let q=+f.qty?.value||0,pr=+f.price?.value||0;$('hint').textContent='ရောင်းငွေ '+fmt(q*pr)+' Ks';}}function saleFields(d){let ch=F().channel.value,p=s.prices;$('extras').innerHTML=ch==='bottle'?img(BOTTLE_URL,'mark')+'<small>ဆီသန့်လက်ကျန်မှ တိုက်ရိုက်နုတ်ပြီး ရောင်းပေးပါမည် (ဘူးအသစ်ဖိုးရှိလျှင် အောက်တွင်ထည့်ပါ)</small><div class="fields">'+['b1','p1','bh','ph','b1Pack','bhPack'].map(k=>field(k,d[k]??({p1:p.b1,ph:p.bh,b1Pack:0,bhPack:0}[k]||0))).join('')+'</div>':'<small>'+(ch==='drum'?'အရေအတွက် = ၁၀ ပိဿာပုံး':ch==='retail'?'ကိုယ့်ဘူးနဲ့ကိုယ် (ဆီသားဖိုးသက်သက်) · အရေအတွက် = ပိဿာ':'အရေအတွက် = ပိဿာ')+'</small><div class="fields">'+field('qty',d.qty??1)+field('price',d.price??p[ch]??0)+'</div>'+(ch==='retail'?[.25,.5,.75,1].map(q=>btn(q+' ပိဿာ','portion('+q+')')).join(''):'');updateSaleHint()}
 function portion(q){F().qty.value=q;const p=s.prices;F().price.value=(q===.25&&p.quarter!==undefined?p.quarter/q:q===.5&&p.half!==undefined?p.half/q:p.retail)||0;updateSaleHint()}
 function editId(id){let r=rows.find(x=>x.id===id);openForm(r.type,r)}
 async function commit(action,r){if(busy)return false;busy=true;try{if($('demo').checked){let a=rows.slice(),i=a.findIndex(x=>x.id===r.id);if(action==='delete')a.splice(i,1);else if(i<0)a.push(r);else a[i]=r;replay(a);localStorage.setItem('kaungmon.demo',JSON.stringify(a));rows=a}else rows=await rpc('saveEntry',session,action,r);draw();$('msg').textContent='သိမ်းဆည်းပြီးပါပြီ';return true}catch(e){($('modal').open?$('err'):$('msg')).textContent=e.message;return false}finally{busy=false}}
-$('form').onsubmit=async e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target)),date=d.date;delete d.date;let ok=await commit(editing?'update':'create',{id:nonce,type:kind,seq:editing?.seq||Date.now(),rev:editing?.rev||1,date,data:d});if(ok)$('modal').close()};
+let openAfterSave=false;$('form').onsubmit=async e=>{e.preventDefault();const wantV=openAfterSave;openAfterSave=false;const savedId=nonce;let d=Object.fromEntries(new FormData(e.target)),date=d.date;delete d.date;let ok=await commit(editing?'update':'create',{id:savedId,type:kind,seq:editing?.seq||Date.now(),rev:editing?.rev||1,date,data:d});if(ok){$('modal').close();if(wantV&&kind==='sale')openVoucher(savedId);}};
 function removeId(id){if(confirm('ဤမှတ်တမ်းကို ဖျက်မလား။'))commit('delete',rows.find(x=>x.id===id))}
 function pricing(){
  const b=s.batches.at(-1),a=k=>s.stock[k]>1e-9?s.value[k]/s.stock[k]:0;
